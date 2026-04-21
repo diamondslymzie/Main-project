@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#07070d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Salon Finder" />
+  <title>Salon Finder · Salons Near Me</title>
+
+  <!-- Mapbox GL JS (CDN — no npm needed) -->
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════
+       SPLASH SCREEN
+  ════════════════════════════════════════ -->
+  <div id="splash">
+    <div class="splash-logo">✂️</div>
+    <h1 class="splash-title">Salon Finder</h1>
+    <p class="splash-sub">Salons near you, instantly</p>
+    <div class="splash-status" id="splashStatus">
+      <div class="spinner"></div>
+      <span id="splashMsg">Finding your location…</span>
+    </div>
+    <p class="splash-note" id="splashNote"></p>
+    <button class="btn-primary" id="splashRetry" style="display:none" onclick="App.retryLocation()">
+      Try Again
+    </button>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       MAIN APP
+  ════════════════════════════════════════ -->
+  <div id="app" style="display:none">
+
+    <!-- ── Top search bar (always visible) ── -->
+    <div id="topBar">
+      <div class="search-row">
+        <div class="search-input-wrap" id="searchWrap">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Search salons, city, service…"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+          />
+          <button class="clear-btn" id="clearBtn" onclick="App.clearSearch()">✕</button>
+        </div>
+        <button class="btn-primary search-go" id="searchBtn" onclick="App.doSearch()">
+          Go
+        </button>
+      </div>
+
+      <!-- Geocoding suggestions dropdown -->
+      <div id="suggestions" class="suggestions-box" style="display:none"></div>
+
+      <!-- Quick chips -->
+      <div class="chips-row" id="chipsRow">
+        <button class="chip" onclick="App.quickSearch('Hair salon')">💇 Hair</button>
+        <button class="chip" onclick="App.quickSearch('Nail salon')">💅 Nails</button>
+        <button class="chip" onclick="App.quickSearch('Barber')">💈 Barber</button>
+        <button class="chip" onclick="App.quickSearch('Spa')">🧖 Spa</button>
+        <button class="chip" onclick="App.quickSearch('Braids')">🪢 Braids</button>
+        <button class="chip" onclick="App.quickSearch('Lashes')">✨ Lashes</button>
+        <button class="chip" onclick="App.quickSearch('Massage')">💆 Massage</button>
+      </div>
+
+      <!-- Filter row -->
+      <div class="filter-row">
+        <button class="filter-chip" id="filterOpen" onclick="App.toggleFilter('openNow')">🟢 Open Now</button>
+        <button class="filter-chip active" id="filter1km"  onclick="App.setDistance(1)">1km</button>
+        <button class="filter-chip" id="filter5km"  onclick="App.setDistance(5)">5km</button>
+        <button class="filter-chip" id="filter10km" onclick="App.setDistance(10)">10km</button>
+        <button class="filter-chip" id="filter20km" onclick="App.setDistance(20)">20km</button>
+      </div>
+    </div>
+
+    <!-- ── Tab bar ── -->
+    <div id="tabBar">
+      <button class="tab active" id="tabMap"  onclick="App.setTab('map')">
+        <span class="tab-icon">🗺️</span><span class="tab-label">Map</span>
+      </button>
+      <button class="tab" id="tabList" onclick="App.setTab('list')">
+        <span class="tab-icon">☰</span><span class="tab-label">List</span>
+      </button>
+      <button class="tab" id="tabFavs" onclick="App.setTab('favs')">
+        <span class="tab-icon fav-icon">♡</span><span class="tab-label">Saved</span>
+      </button>
+    </div>
+
+    <!-- ── Map view ── -->
+    <div id="viewMap" class="view active">
+      <div id="map"></div>
+      <button id="recenterBtn" title="My location" onclick="App.recenter()">📍</button>
+
+      <!-- Bottom drawer -->
+      <div id="drawer">
+        <div id="drawerHandle" onclick="App.toggleDrawer()">
+          <div class="handle-bar"></div>
+          <div class="drawer-header-row">
+            <span id="drawerCount" class="drawer-count">Searching…</span>
+            <span id="drawerArrow" class="drawer-arrow">↑</span>
+          </div>
+        </div>
+        <div id="drawerList" class="salon-list"></div>
+      </div>
+    </div>
+
+    <!-- ── List view ── -->
+    <div id="viewList" class="view">
+      <div id="listContainer" class="salon-list"></div>
+    </div>
+
+    <!-- ── Favourites view ── -->
+    <div id="viewFavs" class="view">
+      <div id="favsContainer"></div>
+    </div>
+
+  </div><!-- /#app -->
+
+  <!-- ═══════════════════════════════════════
+       DETAIL SHEET
+  ════════════════════════════════════════ -->
+  <div id="detailBackdrop" class="backdrop" style="display:none" onclick="App.closeDetail()"></div>
+  <div id="detailSheet" class="sheet" style="display:none">
+    <div class="sheet-drag" id="sheetDrag">
+      <div class="handle-bar" style="margin:0 auto 8px"></div>
+    </div>
+    <div id="detailContent" class="sheet-scroll"></div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/overpass.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/detail.js"></script>
+  <script src="js/favorites.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
